@@ -1,6 +1,6 @@
 [package]
 name = "file-explorer"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "Cross-platform file explorer with a browser-like UI and a built-in real terminal (pure Rust)"
 license = "MIT OR Apache-2.0"
@@ -8,7 +8,7 @@ license = "MIT OR Apache-2.0"
 [dependencies]
 # glow renderer on purpose: much lighter to build than the default wgpu stack,
 # and it is all a 2D file explorer needs. default_fonts bundles Ubuntu font.
-eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "system_fonts"] }
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "system_fonts", "x11", "wayland"] }
 portable-pty = "0.9"
 vt100 = "0.18"
 dirs = "7"
@@ -87,4 +87,3 @@ name = "SparkPC Commander"
 identifier = "com.sparkpc.commander"
 short_description = "Browser-style file explorer with archives and terminal"
 long_description = "A fast, keyboard-friendly file explorer with browser-style tabs, archive browsing, search, preview/details panes and a real embedded terminal."
-osx_minimum_system_version = "10.13"
