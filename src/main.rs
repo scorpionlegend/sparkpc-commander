@@ -1,6 +1,6 @@
 // Release builds are GUI-only on Windows: no console window appears.
 // Debug builds keep the console so eprintln! diagnostics stay visible.
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 // SparkPC - Commander - egui 0.38 compatible
 // Browser-like file explorer with archive browsing and an embedded terminal.
@@ -82,6 +82,8 @@ struct App {
     jump_to_top: bool,
     // Application logo texture (assets/icon.png).
     logo: Option<egui::TextureHandle>,
+    // Cached image for the preview pane: (path, texture).
+    image_preview: Option<(PathBuf, egui::TextureHandle)>,
 }
 
 /// The browsing state of one tab. The active tab's state lives in the App
@@ -465,6 +467,18 @@ fn settings_row(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui))
     });
 }
 
+/// Small rounded metadata badge, like Windows' preview pane chips.
+fn meta_chip(ui: &mut egui::Ui, text: &str) {
+    let font = egui::TextStyle::Small.resolve(ui.style());
+    let color = ui.visuals().text_color();
+    let galley = ui.painter().layout_no_wrap(text.to_string(), font, color);
+    let pad = egui::vec2(6.0, 3.0);
+    let (rect, _) = ui.allocate_exact_size(galley.size() + pad * 2.0, egui::Sense::hover());
+    ui.painter()
+        .rect_filled(rect, 4.0, ui.visuals().widgets.inactive.weak_bg_fill);
+    ui.painter().galley(rect.min + pad, galley, color);
+}
+
 enum RowAction {
     Select(PathBuf),
     Open(PathBuf),
@@ -549,6 +563,7 @@ impl App {
             help_jump: None,
             jump_to_top: false,
             logo,
+            image_preview: None,
         };
         app.history.push(app.cwd.clone());
         app.tabs.push(TabState {
@@ -2376,9 +2391,8 @@ impl App {
     }
 
     fn details_pane(&mut self, ui: &mut egui::Ui) {
-        ui.add_space(4.0);
-        ui.heading("Details");
-        ui.separator();
+        ui.add_space(6.0);
+        ui.label(egui::RichText::new("DETAILS").small().strong().weak());
         let Some(sel) = self.selected.clone() else {
             ui.label(egui::RichText::new("Select a file or folder to see its details.").weak());
             return;
@@ -2441,43 +2455,102 @@ impl App {
     }
 
     fn preview_pane(&mut self, ui: &mut egui::Ui) {
-        ui.add_space(4.0);
-        ui.heading("Preview");
-        ui.separator();
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new("PREVIEW").small().strong().weak());
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(egui::RichText::new("⤢").weak());
+            });
+        });
         let Some(sel) = self.selected.clone() else {
+            ui.add_space(6.0);
             ui.label(egui::RichText::new("Select a file to preview its content.").weak());
             return;
         };
-        if sel.is_dir() {
-            ui.label(egui::RichText::new("Folders have no content preview.").weak());
-        } else {
-            let ext = sel
-                .extension()
-                .map(|e| e.to_string_lossy().to_ascii_lowercase())
-                .unwrap_or_default();
-            let text_like = [
-                "txt", "md", "rs", "toml", "json", "yaml", "yml", "xml", "csv", "log", "ps1",
-                "bat", "sh", "c", "cpp", "h", "hpp", "py", "js", "ts", "tsx", "html", "htm",
-                "css", "ini", "cfg",
-            ]
+        let name = sel
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        ui.label(egui::RichText::new(name).size(18.0).strong());
+        ui.label(egui::RichText::new(sel.display().to_string()).small().weak());
+        ui.add_space(6.0);
+
+        let meta = std::fs::metadata(&sel).ok();
+        let is_dir = meta.as_ref().map(|m| m.is_dir()).unwrap_or(false);
+        let ext = sel
+            .extension()
+            .map(|e| e.to_string_lossy().to_ascii_lowercase())
+            .unwrap_or_default();
+        let image_like = ["png", "jpg", "jpeg", "gif", "bmp", "webp", "ico", "tiff"]
             .contains(&ext.as_str());
-            if text_like {
+        let text_like = [
+            "txt", "md", "rs", "toml", "json", "yaml", "yml", "xml", "csv", "log", "ps1",
+            "bat", "sh", "c", "cpp", "h", "hpp", "py", "js", "ts", "tsx", "html", "htm",
+            "css", "ini", "cfg",
+        ]
+        .contains(&ext.as_str());
+
+        // Content box.
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.set_min_height(240.0);
+            if is_dir {
+                ui.centered_and_justified(|ui| {
+                    ui.label(egui::RichText::new("📁 Folder - no content preview").weak());
+                });
+            } else if image_like {
+                let needs_load = self
+                    .image_preview
+                    .as_ref()
+                    .map(|(p, _)| p != &sel)
+                    .unwrap_or(true);
+                if needs_load {
+                    match image::open(&sel) {
+                        Ok(img) => {
+                            let rgba = img.to_rgba8();
+                            let size = [rgba.width() as usize, rgba.height() as usize];
+                            let color =
+                                egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
+                            let tex = ui.ctx().load_texture(
+                                format!("preview:{}", sel.display()),
+                                color,
+                                egui::TextureOptions::LINEAR,
+                            );
+                            self.image_preview = Some((sel.clone(), tex));
+                        }
+                        Err(e) => {
+                            self.error = Some(format!("Cannot preview image: {e}"));
+                            self.image_preview = None;
+                        }
+                    }
+                }
+                if let Some((_, tex)) = &self.image_preview {
+                    let [w, h] = tex.size();
+                    let (w, h) = (w as f32, h as f32);
+                    let avail_w = (ui.available_width() - 8.0).max(32.0);
+                    let scale = (avail_w / w).min(300.0 / h).min(1.0);
+                    let size = egui::vec2(w * scale, h * scale);
+                    ui.horizontal(|ui| {
+                        ui.add_space(((ui.available_width() - size.x) / 2.0).max(0.0));
+                        ui.add(egui::Image::new((tex.id(), size)));
+                    });
+                }
+            } else if text_like {
                 match std::fs::File::open(&sel) {
                     Ok(f) => {
                         let mut buf = String::new();
                         match f.take(8 * 1024).read_to_string(&mut buf) {
                             Ok(_) => {
-                                egui::ScrollArea::both().id_salt("preview_scroll").show(
-                                    ui,
-                                    |ui| {
+                                egui::ScrollArea::both()
+                                    .id_salt("preview_scroll")
+                                    .show(ui, |ui| {
                                         ui.add(
                                             egui::Label::new(
                                                 egui::RichText::new(&buf).monospace(),
                                             )
                                             .wrap(),
                                         );
-                                    },
-                                );
+                                    });
                             }
                             Err(e) => {
                                 ui.label(format!("Cannot read: {e}"));
@@ -2489,10 +2562,36 @@ impl App {
                     }
                 }
             } else {
-                ui.label(egui::RichText::new("No preview for this file type.").weak());
+                ui.centered_and_justified(|ui| {
+                    ui.label(egui::RichText::new("No preview for this file type").weak());
+                });
             }
-        }
-        ui.separator();
+        });
+
+        // Metadata chips, like Windows' preview pane.
+        ui.add_space(6.0);
+        ui.horizontal_wrapped(|ui| {
+            if !ext.is_empty() {
+                meta_chip(ui, &ext.to_ascii_uppercase());
+            }
+            if image_like {
+                if let Some((_, tex)) = &self.image_preview {
+                    let [w, h] = tex.size();
+                    meta_chip(ui, &format!("{w} × {h}"));
+                }
+            }
+            if let Some(m) = &meta {
+                if !m.is_dir() {
+                    meta_chip(ui, &files::format_size(m.len()));
+                }
+                if let Ok(t) = m.modified() {
+                    meta_chip(ui, &files::format_time(t));
+                }
+            }
+        });
+
+        // Quick actions.
+        ui.add_space(6.0);
         ui.horizontal_wrapped(|ui| {
             if ui.button("Open").clicked() {
                 self.open_path(sel.clone());
@@ -3515,12 +3614,12 @@ impl App {
                 .min_size(180.0)
                 .show(root, |ui| {
                     egui::ScrollArea::vertical().show(ui, |ui| {
-                        if self.show_details {
-                            self.details_pane(ui);
-                        }
                         if self.show_preview {
-                            ui.separator();
                             self.preview_pane(ui);
+                        }
+                        if self.show_details {
+                            ui.separator();
+                            self.details_pane(ui);
                         }
                     });
                 });

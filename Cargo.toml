@@ -1,6 +1,6 @@
 [package]
 name = "file-explorer"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Cross-platform file explorer with a browser-like UI and a built-in real terminal (pure Rust)"
 license = "MIT OR Apache-2.0"
@@ -38,6 +38,8 @@ sevenz-rust2 = { version = "0.28", default-features = false, features = ["compre
 libmkiso = "0.1"
 
 [build-dependencies]
+
+[target.'cfg(windows)'.build-dependencies]
 # Embeds the application icon (and metadata) into the Windows executable.
 winres = "0.1"
 
