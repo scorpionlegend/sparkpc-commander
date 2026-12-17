@@ -70,12 +70,20 @@ jobs:
         run: |
           mkdir -p AppDir/usr/bin \
                    AppDir/usr/share/applications \
-                   AppDir/usr/share/icons/hicolor/256x256/apps
+                   AppDir/usr/share/icons/hicolor/256x256/apps \
+                   AppDir/usr/share/metainfo
           cp target/release/file-explorer AppDir/usr/bin/sparkpc-commander
           cp flatpak/com.sparkpc.Commander.desktop AppDir/com.sparkpc.Commander.desktop
           cp flatpak/com.sparkpc.Commander.desktop AppDir/usr/share/applications/
           cp assets/icon.png AppDir/com.sparkpc.Commander.png
           cp assets/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/com.sparkpc.Commander.png
+          cp flatpak/com.sparkpc.Commander.metainfo.xml AppDir/usr/share/metainfo/
+          cat > AppDir/AppRun <<'EOF'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/sparkpc-commander" "$@"
+          EOF
+          chmod +x AppDir/AppRun
           wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool-x86_64.AppImage
           ARCH=x86_64 ./appimagetool-x86_64.AppImage AppDir sparkpc-commander-linux.AppImage
