@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   windows:
-    name: Windows (exe)
+    name: Windows (exe / msi)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,9 +20,26 @@ jobs:
       - name: Package
         shell: pwsh
         run: Compress-Archive -Path target/release/file-explorer.exe -DestinationPath sparkpc-commander-windows.zip
+      - name: Build MSI
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+            choco install wixtoolset --no-progress -y
+            $wixDir = (Get-ChildItem "C:\Program Files (x86)" -Filter "WiX Toolset*" -Directory | Select-Object -First 1).FullName
+            $env:PATH = "$wixDir\bin;$env:PATH"
+          }
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          $bin = (Resolve-Path target\release\file-explorer.exe).Path
+          New-Item -ItemType Directory -Force installer\out | Out-Null
+          candle.exe -arch x64 "-dVersion=$ver" "-dBinPath=$bin" installer\sparkpc-commander.wxs -out installer\out\sparkpc-commander.wixobj
+          light.exe installer\out\sparkpc-commander.wixobj -out sparkpc-commander.msi
       - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: sparkpc-commander-windows.zip
+          files: |
+            sparkpc-commander-windows.zip
+            sparkpc-commander.msi
+            target/release/file-explorer.exe
 
   macos:
     name: macOS (dmg)
@@ -39,6 +56,7 @@ jobs:
             -srcfolder "target/release/bundle/osx/SparkPC Commander.app" \
             -ov -format UDZO sparkpc-commander-macos.dmg
       - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
         with:
           files: sparkpc-commander-macos.dmg
 
@@ -98,6 +116,7 @@ jobs:
           flatpak build-bundle flatpak_repo sparkpc-commander.flatpak com.sparkpc.Commander
 
       - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
         with:
           files: |
             target/debian/*.deb

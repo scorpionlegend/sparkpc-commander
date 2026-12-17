@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="SparkPC Commander"
+           Language="1033"
+           Version="$(var.Version)"
+           Manufacturer="SparkPC"
+           UpgradeCode="{B7E1F0A0-5C3D-4E8A-9F2B-1A2C3D4E5F60}">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of SparkPC Commander is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="SparkPC Commander">
+          <Component Id="MainExecutable" Guid="{C1D2E3F4-A5B6-4C7D-8E9F-0A1B2C3D4E5F}" Win64="yes">
+            <File Id="CommanderExe" Source="$(var.BinPath)" Name="sparkpc-commander.exe" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="AppStartMenuFolder" Name="SparkPC Commander">
+          <Component Id="StartMenuShortcut" Guid="{D2E3F4A5-B6C7-4D8E-9F0A-1B2C3D4E5F60}">
+            <Shortcut Id="StartMenuShortcut"
+                      Name="SparkPC Commander"
+                      Description="File explorer with archives and terminal"
+                      Target="[INSTALLFOLDER]sparkpc-commander.exe"
+                      WorkingDirectory="INSTALLFOLDER" />
+            <RemoveFolder Id="RemoveAppStartMenuFolder" On="uninstall" />
+            <RegistryValue Root="HKCU" Key="Software\SparkPC\Commander" Name="installed"
+                           Type="integer" Value="1" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <Feature Id="MainFeature" Title="SparkPC Commander" Level="1">
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Product>
+</Wix>
