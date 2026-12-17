@@ -84,6 +84,9 @@ struct App {
     logo: Option<egui::TextureHandle>,
     // Cached image for the preview pane: (path, texture).
     image_preview: Option<(PathBuf, egui::TextureHandle)>,
+    // Update check state and its worker channel.
+    update_state: UpdateState,
+    update_rx: Option<std::sync::mpsc::Receiver<UpdateState>>,
 }
 
 /// The browsing state of one tab. The active tab's state lives in the App
@@ -295,6 +298,16 @@ enum HomeTab {
     Shared,
 }
 
+/// Result of the GitHub release update check.
+#[derive(Clone, PartialEq)]
+enum UpdateState {
+    Idle,
+    Checking,
+    UpToDate,
+    Available(String),
+    Failed(String),
+}
+
 /// In-app feature guide, shown on the Help page (F1).
 const HELP_SECTIONS: &[(&str, &[(&str, &str)])] = &[
     (
@@ -449,7 +462,7 @@ impl SettingsSection {
             SettingsSection::Behaviour => &["Confirm before deleting", "Vim key bindings"],
             SettingsSection::Bookmarks => &["Bookmarks", "Bookmark this folder"],
             SettingsSection::Data => &["Config file", "Clear recent items", "Reset all settings"],
-            SettingsSection::About => &["Version", "egui"],
+            SettingsSection::About => &["Version", "Updates", "egui"],
         }
     }
 }
@@ -564,6 +577,8 @@ impl App {
             jump_to_top: false,
             logo,
             image_preview: None,
+            update_state: UpdateState::Idle,
+            update_rx: None,
         };
         app.history.push(app.cwd.clone());
         app.tabs.push(TabState {
@@ -3220,8 +3235,11 @@ impl App {
                                     ui.add_space(4.0);
                                 }
                                 ui.label(
-                                    egui::RichText::new("SparkPC - Commander 0.1.0")
-                                        .strong(),
+                                    egui::RichText::new(format!(
+                                        "SparkPC - Commander {}",
+                                        env!("CARGO_PKG_VERSION")
+                                    ))
+                                    .strong(),
                                 );
                                 ui.label(
                                     "A browser-like file explorer with archive browsing and an embedded terminal.",
@@ -3229,6 +3247,65 @@ impl App {
                                 ui.label(
                                     egui::RichText::new("Built with Rust and egui/eframe 0.38")
                                         .weak(),
+                                );
+                                ui.separator();
+                                ui.horizontal(|ui| {
+                                    ui.label("Updates");
+                                    ui.with_layout(
+                                        egui::Layout::right_to_left(egui::Align::Center),
+                                        |ui| {
+                                            let state = self.update_state.clone();
+                                            match state {
+                                                UpdateState::Idle => {
+                                                    if ui.button("Check for updates").clicked() {
+                                                        self.check_updates();
+                                                    }
+                                                }
+                                                UpdateState::Checking => {
+                                                    ui.spinner();
+                                                }
+                                                UpdateState::UpToDate => {
+                                                    if ui.button("Check again").clicked() {
+                                                        self.check_updates();
+                                                    }
+                                                    ui.label(
+                                                        egui::RichText::new("Up to date").weak(),
+                                                    );
+                                                }
+                                                UpdateState::Available(v) => {
+                                                    if ui
+                                                        .button(format!("Get v{v}"))
+                                                        .clicked()
+                                                    {
+                                                        let _ = open::that("https://github.com/scorpionlegend/sparkpc-commander/releases/latest");
+                                                    }
+                                                    ui.label(
+                                                        egui::RichText::new(format!(
+                                                            "v{v} available"
+                                                        ))
+                                                        .strong(),
+                                                    );
+                                                }
+                                                UpdateState::Failed(e) => {
+                                                    if ui.button("Retry").clicked() {
+                                                        self.check_updates();
+                                                    }
+                                                    ui.label(
+                                                        egui::RichText::new("Check failed")
+                                                            .weak(),
+                                                    )
+                                                    .on_hover_text(e);
+                                                }
+                                            }
+                                        },
+                                    );
+                                });
+                                ui.label(
+                                    egui::RichText::new(
+                                        "Installed from a package (.deb, .rpm, Flatpak, dmg)? Updates arrive through your system updater.",
+                                    )
+                                    .small()
+                                    .weak(),
                                 );
                             });
                             ui.add_space(8.0);
@@ -3422,6 +3499,38 @@ impl App {
         self.scroll_to_selected = true;
     }
 
+    fn check_updates(&mut self) {
+        if self.update_rx.is_some() {
+            return;
+        }
+        self.update_state = UpdateState::Checking;
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.update_rx = Some(rx);
+        std::thread::spawn(move || {
+            use update_informer::Check;
+            let informer = update_informer::new(
+                update_informer::registry::GitHub,
+                "scorpionlegend/sparkpc-commander",
+                env!("CARGO_PKG_VERSION"),
+            )
+            .interval(std::time::Duration::ZERO);
+            let state = match informer.check_version() {
+                Ok(Some(v)) => UpdateState::Available(v.to_string()),
+                Ok(None) => UpdateState::UpToDate,
+                Err(e) => UpdateState::Failed(e.to_string()),
+            };
+            let _ = tx.send(state);
+        });
+    }
+
+    fn poll_update(&mut self) {
+        let received = self.update_rx.as_ref().and_then(|rx| rx.try_recv().ok());
+        if let Some(state) = received {
+            self.update_state = state;
+            self.update_rx = None;
+        }
+    }
+
     fn handle_shortcuts(&mut self, ctx: &egui::Context) {
         let ctrl = ctx.input(|i| i.modifiers.ctrl);
         let shift = ctx.input(|i| i.modifiers.shift);
@@ -3590,6 +3699,10 @@ impl App {
     fn ui_inner(&mut self, root: &mut egui::Ui, ctx: &egui::Context) {
         self.handle_shortcuts(ctx);
         self.poll_extract();
+        self.poll_update();
+        if self.update_rx.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(200));
+        }
 
         egui::Panel::top("toolbar").show(root, |ui| self.toolbar(ui));
 

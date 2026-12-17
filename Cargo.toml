@@ -1,6 +1,6 @@
 [package]
 name = "file-explorer"
-version = "0.1.9"
+version = "0.1.10"
 edition = "2021"
 description = "Cross-platform file explorer with a browser-like UI and a built-in real terminal (pure Rust)"
 license = "MIT OR Apache-2.0"
@@ -31,6 +31,8 @@ libmkiso = { version = "0.1", default-features = false }
 file_icon_provider = "1.0"
 # Decoding image files into thumbnail previews (formats we can preview).
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp", "ico", "tiff"] }
+# Checks GitHub releases for newer versions (the update check in Settings > About).
+update-informer = { version = "1", default-features = false, features = ["github"] }
 
 [dev-dependencies]
 # Only for tests: lets the 7z/ISO tests build their fixture archives.
