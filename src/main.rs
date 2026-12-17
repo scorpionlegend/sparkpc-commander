@@ -408,11 +408,12 @@ enum SettingsSection {
     Behaviour,
     Bookmarks,
     Data,
+    Updates,
     About,
 }
 
 impl SettingsSection {
-    const ALL: [SettingsSection; 8] = [
+    const ALL: [SettingsSection; 9] = [
         SettingsSection::Appearance,
         SettingsSection::FilesView,
         SettingsSection::Toolbars,
@@ -420,6 +421,7 @@ impl SettingsSection {
         SettingsSection::Behaviour,
         SettingsSection::Bookmarks,
         SettingsSection::Data,
+        SettingsSection::Updates,
         SettingsSection::About,
     ];
 
@@ -432,6 +434,7 @@ impl SettingsSection {
             SettingsSection::Behaviour => "Behaviour",
             SettingsSection::Bookmarks => "Bookmarks",
             SettingsSection::Data => "Data",
+            SettingsSection::Updates => "Updates",
             SettingsSection::About => "About",
         }
     }
@@ -464,7 +467,8 @@ impl SettingsSection {
             SettingsSection::Behaviour => &["Confirm before deleting", "Vim key bindings"],
             SettingsSection::Bookmarks => &["Bookmarks", "Bookmark this folder"],
             SettingsSection::Data => &["Config file", "Clear recent items", "Reset all settings"],
-            SettingsSection::About => &["Version", "Updates", "egui"],
+            SettingsSection::Updates => &["Version", "Check for updates", "System updater"],
+            SettingsSection::About => &["egui"],
         }
     }
 }
@@ -3230,30 +3234,21 @@ impl App {
                             ui.add_space(8.0);
                         }
 
-                        if show_section(SettingsSection::About) {
-                            ui.heading("About");
+                        if show_section(SettingsSection::Updates) {
+                            ui.heading("Updates");
                             settings_card(ui, |ui| {
-                                if let Some(id) = self.logo.as_ref().map(|l| l.id()) {
-                                    ui.add(egui::Image::new((id, egui::vec2(56.0, 56.0))));
-                                    ui.add_space(4.0);
-                                }
-                                ui.label(
-                                    egui::RichText::new(format!(
-                                        "SparkPC - Commander {}",
-                                        env!("APP_VERSION")
-                                    ))
-                                    .strong(),
-                                );
-                                ui.label(
-                                    "A browser-like file explorer with archive browsing and an embedded terminal.",
-                                );
-                                ui.label(
-                                    egui::RichText::new("Built with Rust and egui/eframe 0.38")
-                                        .weak(),
-                                );
+                                ui.horizontal(|ui| {
+                                    ui.label("Current version");
+                                    ui.with_layout(
+                                        egui::Layout::right_to_left(egui::Align::Center),
+                                        |ui| {
+                                            ui.label(egui::RichText::new(env!("APP_VERSION")).weak());
+                                        },
+                                    );
+                                });
                                 ui.separator();
                                 ui.horizontal(|ui| {
-                                    ui.label("Updates");
+                                    ui.label("Check for updates");
                                     ui.with_layout(
                                         egui::Layout::right_to_left(egui::Align::Center),
                                         |ui| {
@@ -3303,12 +3298,37 @@ impl App {
                                         },
                                     );
                                 });
+                            });
+                            ui.label(
+                                egui::RichText::new(
+                                    "Installed from a package (.deb, .rpm, Flatpak, dmg)? Updates arrive through your system updater.",
+                                )
+                                .small()
+                                .weak(),
+                            );
+                            ui.add_space(8.0);
+                        }
+
+                        if show_section(SettingsSection::About) {
+                            ui.heading("About");
+                            settings_card(ui, |ui| {
+                                if let Some(id) = self.logo.as_ref().map(|l| l.id()) {
+                                    ui.add(egui::Image::new((id, egui::vec2(56.0, 56.0))));
+                                    ui.add_space(4.0);
+                                }
                                 ui.label(
-                                    egui::RichText::new(
-                                        "Installed from a package (.deb, .rpm, Flatpak, dmg)? Updates arrive through your system updater.",
-                                    )
-                                    .small()
-                                    .weak(),
+                                    egui::RichText::new(format!(
+                                        "SparkPC - Commander {}",
+                                        env!("APP_VERSION")
+                                    ))
+                                    .strong(),
+                                );
+                                ui.label(
+                                    "A browser-like file explorer with archive browsing and an embedded terminal.",
+                                );
+                                ui.label(
+                                    egui::RichText::new("Built with Rust and egui/eframe 0.38")
+                                        .weak(),
                                 );
                             });
                             ui.add_space(8.0);
