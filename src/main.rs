@@ -3563,7 +3563,8 @@ impl App {
                 "scorpionlegend/sparkpc-commander",
                 env!("APP_VERSION"),
             )
-            .interval(std::time::Duration::ZERO);
+            .interval(std::time::Duration::ZERO)
+            .timeout(std::time::Duration::from_secs(15));
             let state = match informer.check_version() {
                 Ok(Some(v)) => UpdateState::Available(v.to_string()),
                 Ok(None) => UpdateState::UpToDate,
@@ -3574,10 +3575,22 @@ impl App {
     }
 
     fn poll_update(&mut self) {
-        let received = self.update_rx.as_ref().and_then(|rx| rx.try_recv().ok());
-        if let Some(state) = received {
-            self.update_state = state;
-            self.update_rx = None;
+        use std::sync::mpsc::TryRecvError;
+        // A disconnected channel means the worker ended without sending a
+        // result (e.g. it panicked) - clear the spinner instead of waiting
+        // forever.
+        let outcome = self.update_rx.as_ref().map(|rx| rx.try_recv());
+        match outcome {
+            Some(Ok(state)) => {
+                self.update_state = state;
+                self.update_rx = None;
+            }
+            Some(Err(TryRecvError::Disconnected)) => {
+                self.update_state =
+                    UpdateState::Failed("Update check stopped unexpectedly".to_string());
+                self.update_rx = None;
+            }
+            _ => {}
         }
     }
 
