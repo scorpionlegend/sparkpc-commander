@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SparkPC - Commander · Your files, at browser speed</title>
+<meta name="description" content="A fast, keyboard-friendly file explorer with browser-style tabs, archive browsing, and a real embedded terminal.">
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    --bg: #141E33;
+    --bg2: #1B2740;
+    --card: #1D2B45;
+    --text: #E8EDF5;
+    --muted: #9AA8BF;
+    --green: #2FD07A;
+    --blue: #2B6CB0;
+    --accent: linear-gradient(135deg, #2FD07A, #2B6CB0);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -10%, #223355 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  header { text-align: center; padding: 72px 0 40px; }
+  header img { width: 104px; height: 104px; filter: drop-shadow(0 8px 24px rgba(47,208,122,.25)); }
+  h1 {
+    font-size: 44px; margin: 18px 0 8px; letter-spacing: -.5px;
+    background: var(--accent); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tagline { font-size: 20px; color: var(--muted); margin: 0 0 28px; }
+  .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-block; padding: 12px 26px; border-radius: 999px;
+    font-weight: 600; text-decoration: none; transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: #0B1524; box-shadow: 0 6px 24px rgba(47,208,122,.30); }
+  .btn-ghost { border: 1px solid #33456A; color: var(--text); }
+  .btn-ghost:hover { border-color: var(--green); }
+  section { padding: 24px 0; }
+  h2 { font-size: 26px; margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .card {
+    background: linear-gradient(180deg, var(--card), #182338);
+    border: 1px solid #263757; border-radius: 14px; padding: 18px 20px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card h3 .ico { margin-right: 8px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  kbd {
+    background: #0F1728; border: 1px solid #2E4064; border-bottom-width: 2px;
+    border-radius: 5px; padding: 1px 7px; font-size: 12px; font-family: Consolas, monospace;
+  }
+  .keys { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 14px; }
+  .keys div { white-space: nowrap; }
+  footer { text-align: center; color: var(--muted); padding: 48px 0 64px; font-size: 13px; }
+  footer a { color: var(--green); text-decoration: none; }
+  .pill {
+    display: inline-block; font-size: 12px; color: var(--green);
+    border: 1px solid rgba(47,208,122,.4); border-radius: 999px; padding: 2px 12px; margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <img src="icon.png" alt="SparkPC - Commander icon">
+    <div class="pill">SparkPC Suite · v0.1.0</div>
+    <h1>SparkPC - Commander</h1>
+    <p class="tagline">Your files, at browser speed.</p>
+    <div class="buttons">
+      <a class="btn btn-primary" href="https://github.com/scorpionlegend/sparkpc-commander/releases">Download for Windows</a>
+      <a class="btn btn-ghost" href="https://github.com/scorpionlegend/sparkpc-commander">View on GitHub</a>
+    </div>
+  </header>
+
+  <section>
+    <h2>Why Commander?</h2>
+    <div class="grid">
+      <div class="card"><h3><span class="ico">🗂️</span>Tabs in the title bar</h3><p>Browser-style tabs. Each one remembers its folder, history, search, selection and view.</p></div>
+      <div class="card"><h3><span class="ico">🎛️</span>Nine view modes</h3><p>Small to extra-large icons, List, Details, Tiles, Content, and Miller columns.</p></div>
+      <div class="card"><h3><span class="ico">📦</span>Archives as folders</h3><p>Browse zip, 7z, tar, gz, bz2, xz, zst and ISO - then extract a file, a selection, or everything with progress and cancel.</p></div>
+      <div class="card"><h3><span class="ico">⌨️</span>A real terminal</h3><p>PowerShell (or your shell of choice) in an embedded PTY with vt100 rendering. cd-here, restart, or pop it out.</p></div>
+      <div class="card"><h3><span class="ico">🔎</span>Deep search</h3><p>Matches come from subfolders too, shown with their relative paths.</p></div>
+      <div class="card"><h3><span class="ico">🪟</span>Windows-native looks</h3><p>Real shell icons, Segoe Fluent glyphs, and a Home page styled after Windows 11.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Keyboard-first</h2>
+    <div class="keys">
+      <div><kbd>Ctrl+T</kbd> / <kbd>Ctrl+W</kbd> tabs</div>
+      <div><kbd>Ctrl+,</kbd> settings</div>
+      <div><kbd>Ctrl+`</kbd> terminal</div>
+      <div><kbd>Ctrl+C/X/V</kbd> copy/cut/paste</div>
+      <div><kbd>Del</kbd> / <kbd>F2</kbd> delete / rename</div>
+      <div><kbd>F5</kbd> reload</div>
+      <div><kbd>F1</kbd> help</div>
+      <div><kbd>Alt+←/→</kbd> back / forward</div>
+    </div>
+    <p style="color:var(--muted);font-size:14px;margin-top:12px;">
+      Optional Vim bindings: <kbd>j</kbd><kbd>k</kbd> move · <kbd>h</kbd><kbd>l</kbd> up/open · <kbd>g</kbd><kbd>G</kbd> first/last · <kbd>/</kbd> search
+    </p>
+  </section>
+
+  <section>
+    <h2>Get it</h2>
+    <div class="card">
+      <p style="margin-bottom:12px;">Single portable executable - no installer, no runtime. Grab it from the releases page:</p>
+      <a class="btn btn-primary" href="https://github.com/scorpionlegend/sparkpc-commander/releases">Download file-explorer.exe</a>
+    </div>
+  </section>
+
+  <footer>
+    Part of the <strong>SparkPC</strong> suite · Built with Rust and egui ·
+    <a href="https://github.com/scorpionlegend/sparkpc-commander">github.com/scorpionlegend/sparkpc-commander</a>
+  </footer>
+</div>
+</body>
+</html>
