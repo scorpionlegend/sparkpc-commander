@@ -1,7 +1,10 @@
 fn main() {
     println!("cargo:rerun-if-changed=assets/icon.ico");
-    // Only Windows executables carry the icon resource.
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+    // winres is only linked when building for Windows (see Cargo.toml's
+    // target-specific build-dependencies). On other hosts there is nothing
+    // to embed.
+    #[cfg(windows)]
+    {
         let mut res = winres::WindowsResource::new();
         res.set_icon("assets/icon.ico");
         res.set("ProductName", "SparkPC - Commander");
