@@ -62,19 +62,40 @@ Magic words in the address bar: type `terminal`, `settings`, `help`, `home`,
 
 ## Download
 
-Grab `file-explorer.exe` from the
-[Releases page](../../releases). It's a single portable executable - no
-installer, no runtime to install.
+Grab a package from the [Releases page](../../releases):
+
+| Platform | Package |
+| --- | --- |
+| Windows | `sparkpc-commander-windows.zip` (portable exe) |
+| macOS | `sparkpc-commander-macos.dmg` |
+| Linux | `.deb`, `.rpm`, AppImage, or Flatpak |
+
+Everything is built from source by the
+[release workflow](.github/workflows/release.yml) on every tagged version.
 
 ## Build from source
 
 ```sh
 cargo build --release
-# target/release/file-explorer.exe
+# target/release/file-explorer
 ```
 
-Requires Rust (MSVC toolchain) on Windows. The icon is embedded at build time
-via `winres`.
+Requires Rust with a platform toolchain: MSVC on Windows, Xcode command line
+tools on macOS, and on Linux the usual egui deps
+(`libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev`).
+
+### Packaging
+
+- **Windows**: the exe is self-contained; the icon is embedded via `winres`
+  in `build.rs`
+- **macOS**: `cargo install cargo-bundle && cargo bundle --release`, then
+  `hdiutil create ... -srcfolder "target/release/bundle/osx/SparkPC Commander.app"` for the dmg
+- **Linux .deb**: `cargo install cargo-deb && cargo deb`
+- **Linux .rpm**: `cargo install cargo-generate-rpm && cargo generate-rpm`
+- **Flatpak**: generate `flatpak/cargo-sources.json` with
+  [flatpak-cargo-generator](https://github.com/flatpak/flatpak-builder-tools)
+  from `Cargo.lock`, then build `flatpak/com.sparkpc.Commander.yml` with
+  `flatpak-builder`
 
 ## Under the hood
 

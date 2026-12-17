@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=SparkPC Commander
+Comment=Browser-style file explorer with archives and terminal
+Exec=sparkpc-commander
+Icon=com.sparkpc.Commander
+Terminal=false
+Type=Application
+Categories=Utility;FileManager;System;
+Keywords=files;explorer;archive;terminal;
+StartupNotify=true

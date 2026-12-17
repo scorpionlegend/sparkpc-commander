@@ -44,3 +44,45 @@ winres = "0.1"
 [profile.release]
 opt-level = 3
 lto = "thin"
+
+# ---------------------------------------------------------------------------
+# Packaging metadata
+# ---------------------------------------------------------------------------
+
+# Linux .deb (cargo-deb)
+[package.metadata.deb]
+name = "sparkpc-commander"
+maintainer = "SparkPC <sparkpc@users.noreply.github.com>"
+copyright = "2026, SparkPC"
+license-file = ["LICENSE-MIT", "0"]
+extended-description = "Browser-style file explorer with tabs, archive browsing, search, preview panes and an embedded terminal."
+depends = "$auto"
+section = "utils"
+priority = "optional"
+assets = [
+    ["target/release/file-explorer", "usr/bin/sparkpc-commander", "755"],
+    ["flatpak/com.sparkpc.Commander.desktop", "usr/share/applications/com.sparkpc.Commander.desktop", "644"],
+    ["assets/icon.png", "usr/share/icons/hicolor/256x256/apps/com.sparkpc.Commander.png", "644"],
+    ["flatpak/com.sparkpc.Commander.metainfo.xml", "usr/share/metainfo/com.sparkpc.Commander.metainfo.xml", "644"],
+    ["README.md", "usr/share/doc/sparkpc-commander/README.md", "644"],
+]
+
+# Linux .rpm (cargo-generate-rpm)
+[package.metadata.generate-rpm]
+name = "sparkpc-commander"
+license = "MIT or Apache-2.0"
+summary = "Browser-style file explorer with archive browsing and an embedded terminal"
+url = "https://github.com/scorpionlegend/sparkpc-commander"
+assets = [
+    { source = "target/release/file-explorer", dest = "/usr/bin/sparkpc-commander", mode = "755" },
+    { source = "flatpak/com.sparkpc.Commander.desktop", dest = "/usr/share/applications/com.sparkpc.Commander.desktop", mode = "644" },
+    { source = "assets/icon.png", dest = "/usr/share/icons/hicolor/256x256/apps/com.sparkpc.Commander.png", mode = "644" },
+]
+
+# macOS .app / .dmg (cargo-bundle)
+[package.metadata.bundle]
+name = "SparkPC Commander"
+identifier = "com.sparkpc.commander"
+short_description = "Browser-style file explorer with archives and terminal"
+long_description = "A fast, keyboard-friendly file explorer with browser-style tabs, archive browsing, search, preview/details panes and a real embedded terminal."
+osx_minimum_system_version = "10.13"

@@ -1,0 +1,103 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows (exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release
+      - name: Package
+        shell: pwsh
+        run: Compress-Archive -Path target/release/file-explorer.exe -DestinationPath sparkpc-commander-windows.zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: sparkpc-commander-windows.zip
+
+  macos:
+    name: macOS (dmg)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-bundle
+      - run: cargo bundle --release
+      - name: Create DMG
+        run: |
+          hdiutil create -volname "SparkPC Commander" \
+            -srcfolder "target/release/bundle/osx/SparkPC Commander.app" \
+            -ov -format UDZO sparkpc-commander-macos.dmg
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: sparkpc-commander-macos.dmg
+
+  linux:
+    name: Linux (deb / rpm / AppImage / Flatpak)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libxcb-render0-dev libxcb-shape0-dev \
+            libxcb-xfixes0-dev libxkbcommon-dev libssl-dev libfuse2
+      - run: cargo build --release
+
+      - name: Build .deb
+        run: |
+          cargo install cargo-deb
+          cargo deb
+
+      - name: Build .rpm
+        run: |
+          cargo install cargo-generate-rpm
+          cargo generate-rpm
+
+      - name: Build AppImage
+        run: |
+          mkdir -p AppDir/usr/bin \
+                   AppDir/usr/share/applications \
+                   AppDir/usr/share/icons/hicolor/256x256/apps
+          cp target/release/file-explorer AppDir/usr/bin/sparkpc-commander
+          cp flatpak/com.sparkpc.Commander.desktop AppDir/com.sparkpc.Commander.desktop
+          cp flatpak/com.sparkpc.Commander.desktop AppDir/usr/share/applications/
+          cp assets/icon.png AppDir/com.sparkpc.Commander.png
+          cp assets/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/com.sparkpc.Commander.png
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage AppDir sparkpc-commander-linux.AppImage
+
+      - name: Generate Flatpak cargo sources
+        run: |
+          pip install aiohttp toml
+          wget -q https://raw.githubusercontent.com/flatpak/flatpak-builder-tools/master/cargo/flatpak-cargo-generator.py
+          python3 flatpak-cargo-generator.py Cargo.lock -o flatpak/cargo-sources.json
+
+      - name: Build Flatpak
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: sparkpc-commander.flatpak
+          manifest-path: flatpak/com.sparkpc.Commander.yml
+          cache-key: flatpak-builder-${{ github.sha }}
+          arch: x86_64
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            target/debian/*.deb
+            target/generate-rpm/*.rpm
+            sparkpc-commander-linux.AppImage
+            sparkpc-commander.flatpak

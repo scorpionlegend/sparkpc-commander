@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.sparkpc.Commander</id>
+  <name>SparkPC Commander</name>
+  <summary>Browser-style file explorer with archives and terminal</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <developer_name>SparkPC</developer_name>
+  <description>
+    <p>
+      A fast, keyboard-friendly file explorer with browser-style tabs,
+      nine view modes, archive browsing (zip, 7z, tar, gz, xz, ISO and
+      more), recursive search, preview and details panes, and a real
+      embedded terminal.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Tabs that remember folder, history, search and view</li>
+      <li>Browse and extract archives like folders</li>
+      <li>Embedded terminal with vt100 rendering</li>
+      <li>Chromium-style searchable settings</li>
+      <li>Optional Vim key bindings</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.sparkpc.Commander.desktop</launchable>
+  <url type="homepage">https://scorpionlegend.github.io/sparkpc-commander/</url>
+  <url type="bugtracker">https://github.com/scorpionlegend/sparkpc-commander/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Browsing a folder</caption>
+      <image>https://scorpionlegend.github.io/sparkpc-commander/icon.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="0.1.0" date="2026-12-17"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>
