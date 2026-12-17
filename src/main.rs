@@ -80,6 +80,8 @@ struct App {
     help_jump: Option<usize>,
     // Set by the floating button; consumed by the next scroll area.
     jump_to_top: bool,
+    // Last rendered view, used to keep the address bar in sync.
+    last_view: View,
     // Application logo texture (assets/icon.png).
     logo: Option<egui::TextureHandle>,
     // Cached image for the preview pane: (path, texture).
@@ -575,6 +577,7 @@ impl App {
             scroll_to_selected: false,
             help_jump: None,
             jump_to_top: false,
+            last_view: View::Files,
             logo,
             image_preview: None,
             update_state: UpdateState::Idle,
@@ -3698,6 +3701,15 @@ impl App {
 
     fn ui_inner(&mut self, root: &mut egui::Ui, ctx: &egui::Context) {
         self.handle_shortcuts(ctx);
+        // Keep the address bar in sync with the current view: tool views
+        // show the tool's name, the file view shows the folder path.
+        if self.view != self.last_view {
+            self.address = match self.view {
+                View::Files => self.cwd.display().to_string(),
+                v => view_title(v).unwrap_or_default().to_string(),
+            };
+            self.last_view = self.view;
+        }
         self.poll_extract();
         self.poll_update();
         if self.update_rx.is_some() {
