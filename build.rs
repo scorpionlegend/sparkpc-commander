@@ -17,8 +17,10 @@ fn main() {
     }
     println!("cargo:rustc-env=APP_VERSION={version}");
 
-    // Only Windows executables carry the icon resource.
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+    // Only Windows executables carry the icon resource. This must be a
+    // compile-time gate: winres is a Windows-only build dependency.
+    #[cfg(windows)]
+    {
         let mut res = winres::WindowsResource::new();
         res.set_icon("assets/icon.ico");
         res.set("ProductName", "SparkPC - Commander");
