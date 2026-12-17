@@ -512,6 +512,9 @@ enum ArchiveAction {
 impl App {
     fn new(_cc: &eframe::CreationContext, _startup: Option<String>) -> Self {
         let has_icon_font = setup_system_icon_font(&_cc.egui_ctx);
+        // Apply the saved theme before anything is drawn, so widgets
+        // (tabs, chips, buttons) use the theme's colors from the first frame.
+        Settings::load().apply(&_cc.egui_ctx);
         let logo = image::load_from_memory(include_bytes!("../assets/icon.png"))
             .ok()
             .map(|img| {
@@ -1299,12 +1302,36 @@ impl App {
                     .layout_no_wrap(title, font.clone(), text_color);
                 let pad = 10.0;
                 let close_w = 22.0;
-                let h = tab_h;
+                // The active tab is taller so it sticks out of the strip.
+                let h = if active { tab_h + 4.0 } else { tab_h };
                 let icon_w = if icon_id.is_some() { 18.0 } else { 0.0 };
                 let w = galley.size().x + pad * 2.0 + close_w + icon_w;
                 let (rect, tab_resp) =
                     ui.allocate_exact_size(egui::vec2(w, h), egui::Sense::click());
-                // No background highlight - plain text tabs.
+                // Pop-out appearance: every tab is a pill; the active one is
+                // taller, filled, outlined and underlined.
+                let bg = if active {
+                    ui.visuals().selection.bg_fill
+                } else if tab_resp.hovered() {
+                    ui.visuals().widgets.hovered.weak_bg_fill
+                } else {
+                    ui.visuals().widgets.inactive.weak_bg_fill
+                };
+                ui.painter().rect_filled(rect, 6.0, bg);
+                if active {
+                    ui.painter().rect_stroke(
+                        rect,
+                        6.0,
+                        egui::Stroke::new(1.0, ui.visuals().selection.stroke.color),
+                        egui::StrokeKind::Inside,
+                    );
+                    let underline = egui::Rect::from_min_max(
+                        egui::pos2(rect.left() + 6.0, rect.bottom() - 2.0),
+                        egui::pos2(rect.right() - 6.0, rect.bottom()),
+                    );
+                    ui.painter()
+                        .rect_filled(underline, 1.0, ui.visuals().selection.stroke.color);
+                }
                 if let Some(id) = icon_id {
                     let icon_rect = egui::Rect::from_min_size(
                         rect.min + egui::vec2(pad, (h - 16.0) / 2.0),

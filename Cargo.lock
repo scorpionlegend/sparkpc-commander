@@ -828,7 +828,7 @@ dependencies = [
 
 [[package]]
 name = "file-explorer"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "bzip2",
  "chrono",
