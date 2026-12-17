@@ -95,12 +95,13 @@ jobs:
           python3 flatpak-cargo-generator.py Cargo.lock -o flatpak/cargo-sources.json
 
       - name: Build Flatpak
-        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
-        with:
-          bundle: sparkpc-commander.flatpak
-          manifest-path: flatpak/com.sparkpc.Commander.yml
-          cache-key: flatpak-builder-${{ github.sha }}
-          arch: x86_64
+        run: |
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.freedesktop.Sdk.Extension.rust-stable//24.08
+          flatpak-builder --user --disable-rofiles-fuse --force-clean \
+            --repo=flatpak_repo flatpak_build flatpak/com.sparkpc.Commander.yml
+          flatpak build-bundle flatpak_repo sparkpc-commander.flatpak com.sparkpc.Commander
 
       - uses: softprops/action-gh-release@v2
         with:
