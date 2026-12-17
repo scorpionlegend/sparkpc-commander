@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   windows:
-    name: Windows (exe / msi)
+    name: Windows (exe / msi / setup)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,7 +19,9 @@ jobs:
       - run: cargo build --release
       - name: Package
         shell: pwsh
-        run: Compress-Archive -Path target/release/file-explorer.exe -DestinationPath sparkpc-commander-windows.zip
+        run: |
+          Copy-Item target\release\file-explorer.exe sparkpc-commander.exe
+          Compress-Archive -Path sparkpc-commander.exe -DestinationPath sparkpc-commander-windows.zip
       - name: Build MSI
         shell: pwsh
         run: |
@@ -29,17 +31,31 @@ jobs:
             $env:PATH = "$wixDir\bin;$env:PATH"
           }
           $ver = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-          $bin = (Resolve-Path target\release\file-explorer.exe).Path
+          $bin = (Resolve-Path sparkpc-commander.exe).Path
           New-Item -ItemType Directory -Force installer\out | Out-Null
           candle.exe -arch x64 "-dVersion=$ver" "-dBinPath=$bin" installer\sparkpc-commander.wxs -out installer\out\sparkpc-commander.wixobj
           light.exe installer\out\sparkpc-commander.wixobj -out sparkpc-commander.msi
+      - name: Build setup exe (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            choco install innosetup --no-progress -y
+            $iscc = Get-ChildItem "C:\Program Files (x86)" -Filter "Inno Setup*" -Directory | Select-Object -First 1 | ForEach-Object { Join-Path $_.FullName "ISCC.exe" }
+          } else {
+            $iscc = $iscc.Source
+          }
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          & $iscc "/DVersion=$ver" installer\sparkpc-commander.iss
+          Move-Item dist\sparkpc-commander-setup.exe . -Force
       - uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
           files: |
-            sparkpc-commander-windows.zip
+            sparkpc-commander.exe
+            sparkpc-commander-setup.exe
             sparkpc-commander.msi
-            target/release/file-explorer.exe
+            sparkpc-commander-windows.zip
 
   macos:
     name: macOS (dmg)
