@@ -1,0 +1,46 @@
+[package]
+name = "file-explorer"
+version = "0.1.0"
+edition = "2021"
+description = "Cross-platform file explorer with a browser-like UI and a built-in real terminal (pure Rust)"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+# glow renderer on purpose: much lighter to build than the default wgpu stack,
+# and it is all a 2D file explorer needs. default_fonts bundles Ubuntu font.
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "system_fonts"] }
+portable-pty = "0.9"
+vt100 = "0.18"
+dirs = "7"
+trash = "5"
+open = "5"
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+chrono = "0.4"
+# Archive browsing/extraction (all decoders are pure Rust).
+zip = { version = "9", default-features = false, features = ["deflate-flate2", "bzip2", "xz", "lzma", "deflate64", "ppmd"] }
+tar = "0.4"
+flate2 = "1"
+bzip2 = "0.6"
+lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "xz"] }
+ruzstd = "0.9"
+sevenz-rust2 = { version = "0.28", default-features = false, features = ["bzip2", "ppmd", "deflate"] }
+# ISO 9660 / Joliet / Rock Ridge reader (writer only in dev-dependencies).
+libmkiso = { version = "0.1", default-features = false }
+# Native shell icons for files/folders (Windows shell, macOS NSWorkspace, Linux icon themes).
+file_icon_provider = "1.0"
+# Decoding image files into thumbnail previews (formats we can preview).
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp", "ico", "tiff"] }
+
+[dev-dependencies]
+# Only for tests: lets the 7z/ISO tests build their fixture archives.
+sevenz-rust2 = { version = "0.28", default-features = false, features = ["compress", "util"] }
+libmkiso = "0.1"
+
+[build-dependencies]
+# Embeds the application icon (and metadata) into the Windows executable.
+winres = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
