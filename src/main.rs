@@ -3237,7 +3237,7 @@ impl App {
                                 ui.label(
                                     egui::RichText::new(format!(
                                         "SparkPC - Commander {}",
-                                        env!("CARGO_PKG_VERSION")
+                                        env!("APP_VERSION")
                                     ))
                                     .strong(),
                                 );
@@ -3511,7 +3511,7 @@ impl App {
             let informer = update_informer::new(
                 update_informer::registry::GitHub,
                 "scorpionlegend/sparkpc-commander",
-                env!("CARGO_PKG_VERSION"),
+                env!("APP_VERSION"),
             )
             .interval(std::time::Duration::ZERO);
             let state = match informer.check_version() {
