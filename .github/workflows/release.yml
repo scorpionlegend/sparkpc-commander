@@ -88,17 +88,11 @@ jobs:
           chmod +x appimagetool-x86_64.AppImage
           ARCH=x86_64 ./appimagetool-x86_64.AppImage AppDir sparkpc-commander-linux.AppImage
 
-      - name: Generate Flatpak cargo sources
-        run: |
-          pip install aiohttp toml tomlkit
-          wget -q https://raw.githubusercontent.com/flatpak/flatpak-builder-tools/master/cargo/flatpak-cargo-generator.py
-          python3 flatpak-cargo-generator.py Cargo.lock -o flatpak/cargo-sources.json
-
       - name: Build Flatpak
         run: |
           sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.freedesktop.Sdk.Extension.rust-stable//24.08
+          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
           flatpak-builder --user --disable-rofiles-fuse --force-clean \
             --repo=flatpak_repo flatpak_build flatpak/com.sparkpc.Commander.yml
           flatpak build-bundle flatpak_repo sparkpc-commander.flatpak com.sparkpc.Commander

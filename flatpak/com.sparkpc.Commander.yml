@@ -10,23 +10,21 @@ finish-args:
   - --device=dri
   - --filesystem=home
 modules:
+  # Packages the binary that was already built on the CI runner -
+  # nothing is compiled inside the sandbox.
   - name: sparkpc-commander
     buildsystem: simple
-    build-options:
-      env:
-        CARGO_HOME: /run/build/sparkpc-commander/cargo
-        RUSTUP_HOME: /run/build/sparkpc-commander/rustup
     build-commands:
-      # The SDK's Rust extension can be older than our MSRV, so install a
-      # pinned toolchain with rustup.
-      - curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.95.0 --profile minimal --no-modify-path
-      - $CARGO_HOME/bin/cargo --offline fetch --manifest-path Cargo.toml --verbose
-      - $CARGO_HOME/bin/cargo --offline build --release --verbose
-      - install -Dm755 target/release/file-explorer /app/bin/sparkpc-commander
-      - install -Dm644 flatpak/com.sparkpc.Commander.desktop /app/share/applications/com.sparkpc.Commander.desktop
-      - install -Dm644 flatpak/com.sparkpc.Commander.metainfo.xml /app/share/metainfo/com.sparkpc.Commander.metainfo.xml
-      - install -Dm644 assets/icon.png /app/share/icons/hicolor/256x256/apps/com.sparkpc.Commander.png
+      - install -Dm755 file-explorer /app/bin/sparkpc-commander
+      - install -Dm644 com.sparkpc.Commander.desktop /app/share/applications/com.sparkpc.Commander.desktop
+      - install -Dm644 com.sparkpc.Commander.metainfo.xml /app/share/metainfo/com.sparkpc.Commander.metainfo.xml
+      - install -Dm644 icon.png /app/share/icons/hicolor/256x256/apps/com.sparkpc.Commander.png
     sources:
-      - type: dir
-        path: ..
-      - cargo-sources.json
+      - type: file
+        path: ../target/release/file-explorer
+      - type: file
+        path: com.sparkpc.Commander.desktop
+      - type: file
+        path: com.sparkpc.Commander.metainfo.xml
+      - type: file
+        path: ../assets/icon.png
