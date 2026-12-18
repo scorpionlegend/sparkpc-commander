@@ -12,10 +12,12 @@
 
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="ProgramFiles64Folder">
-        <Directory Id="INSTALLFOLDER" Name="SparkPC Commander">
-          <Component Id="MainExecutable" Guid="{C1D2E3F4-A5B6-4C7D-8E9F-0A1B2C3D4E5F}" Win64="yes">
-            <File Id="CommanderExe" Source="$(var.BinPath)" Name="sparkpc-commander.exe" KeyPath="yes" />
-          </Component>
+        <Directory Id="SparkPCFolder" Name="SparkPC">
+          <Directory Id="INSTALLFOLDER" Name="Commander">
+            <Component Id="MainExecutable" Guid="{C1D2E3F4-A5B6-4C7D-8E9F-0A1B2C3D4E5F}" Win64="yes">
+              <File Id="CommanderExe" Source="$(var.BinPath)" Name="sparkpc-commander.exe" KeyPath="yes" />
+            </Component>
+          </Directory>
         </Directory>
       </Directory>
       <Directory Id="ProgramMenuFolder">
