@@ -536,7 +536,9 @@ impl App {
             .or_else(dirs::home_dir)
             .unwrap_or_else(|| PathBuf::from("."));
         let address = start.display().to_string();
-        let view = if settings.terminal_open { View::Terminal } else { View::Files };
+        // Always start in Files view (home folder) by default;
+        // users who want Terminal at startup can enable it in Settings → Behaviour.
+        let view = View::Files;
         let show_preview = settings.show_preview;
         let show_details = settings.show_details;
         let mut app = Self {
