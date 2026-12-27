@@ -73,6 +73,13 @@ Grab a package from the [Releases page](../../releases):
 Everything is built from source by the
 [release workflow](.github/workflows/release.yml) on every tagged version.
 
+> **macOS note:** the app is not Apple-notarized. If macOS says it is
+> "damaged" or can't be opened, remove the download quarantine and try again:
+>
+> ```sh
+> xattr -dr com.apple.quarantine "/Applications/SparkPC Commander.app"
+> ```
+
 ## Build from source
 
 ```sh
@@ -88,8 +95,9 @@ tools on macOS, and on Linux the usual egui deps
 
 - **Windows**: the exe is self-contained; the icon is embedded via `winres`
   in `build.rs`
-- **macOS**: `cargo install cargo-bundle && cargo bundle --release`, then
-  `hdiutil create ... -srcfolder "target/release/bundle/osx/SparkPC Commander.app"` for the dmg
+- **macOS**: `cargo install cargo-bundle && cargo bundle --release`, ad-hoc
+  sign the bundle (`codesign --force --deep --sign - "target/release/bundle/osx/SparkPC Commander.app"`),
+  then `hdiutil create ... -srcfolder "target/release/bundle/osx/SparkPC Commander.app"` for the dmg
 - **Linux .deb**: `cargo install cargo-deb && cargo deb`
 - **Linux .rpm**: `cargo install cargo-generate-rpm && cargo generate-rpm`
 - **Flatpak**: generate `flatpak/cargo-sources.json` with

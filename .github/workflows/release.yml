@@ -66,6 +66,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo install cargo-bundle
       - run: cargo bundle --release
+      - name: Ad-hoc sign app bundle
+        run: |
+          APP="target/release/bundle/osx/SparkPC Commander.app"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --verbose "$APP"
       - name: Create DMG
         run: |
           hdiutil create -volname "SparkPC Commander" \
